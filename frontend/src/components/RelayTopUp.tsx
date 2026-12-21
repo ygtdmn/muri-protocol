@@ -5,7 +5,7 @@ import { getConnection } from "wagmi/actions";
 import { createWalletClient, custom } from "viem";
 import type { EIP1193Provider } from "viem";
 import { getClient } from "@relayprotocol/relay-sdk";
-import type { Execute, RelayChain } from "@relayprotocol/relay-sdk";
+import type { QuoteFee, RelayChain } from "@relayprotocol/relay-sdk";
 import { wagmiConfig } from "../lib/wagmi";
 import {
 	BASE_CHAIN_ID,
@@ -26,14 +26,18 @@ import { Button, Choice, Input, Loader, Notice } from "./ui";
 // Relay routes below this tend to fail or cost more in fees than they move.
 const MIN_TOP_UP = 100_000n; // 0.10 USDC
 
-type Details = {
-	currencyIn?: { amount?: string; amountFormatted?: string; amountUsd?: string; currency?: { symbol?: string; decimals?: number } };
-	currencyOut?: { amountFormatted?: string };
-	timeEstimate?: number;
+/** A USD amount, or a dash when Relay has no USD price for it. Fee costs come back negative. */
+const usd = (value?: string | number | null) => {
+	if (value === undefined || value === null || value === "") return "–";
+	const n = Math.abs(Number(value));
+	return Number.isFinite(n) ? `$${n.toFixed(n < 0.01 ? 4 : 2)}` : "–";
 };
-type Fees = { relayer?: { amountUsd?: string }; gas?: { amountUsd?: string } };
 
-const usd = (value?: string) => (value ? `$${Number(value).toFixed(Number(value) < 0.01 ? 4 : 2)}` : "–");
+/** What Relay itself charges: its platform fee plus the solver's execution cost on the destination. */
+const relayFeeUsd = (fees: { execution?: QuoteFee; platform?: QuoteFee } | undefined) => {
+	const parts = [fees?.execution?.usd, fees?.platform?.usd].filter((v): v is string => v !== undefined && v !== null);
+	return parts.length ? parts.reduce((sum, v) => sum + Math.abs(Number(v)), 0) : undefined;
+};
 
 function TokenLogo({ src }: { src?: string }) {
 	return src ? (
@@ -136,8 +140,8 @@ export default function RelayTopUp({
 		retry: false,
 	});
 
-	const details = quote.data?.details as Details | undefined;
-	const fees = quote.data?.fees as Fees | undefined;
+	const details = quote.data?.details;
+	const fees = quote.data?.fees;
 	const amountIn = details?.currencyIn?.amount ? BigInt(details.currencyIn.amount) : undefined;
 	const notEnough =
 		amountIn !== undefined && selectedBalance.data !== undefined && selectedBalance.data < amountIn;
@@ -165,7 +169,7 @@ export default function RelayTopUp({
 				}
 			}
 			await getClient().actions.execute({
-				quote: quote.data as Execute,
+				quote: quote.data,
 				wallet,
 				onProgress: ({ currentStep, currentStepItem }) => {
 					const state = currentStepItem?.progressState;
@@ -357,9 +361,12 @@ export default function RelayTopUp({
 							<dt className="text-muted">You receive</dt>
 							<dd className="text-right tabular-nums">{details.currencyOut?.amountFormatted} USDC on Base</dd>
 							<dt className="text-muted">Relay fee</dt>
-							<dd className="text-right tabular-nums">{usd(fees?.relayer?.amountUsd)}</dd>
+							<dd className="text-right tabular-nums">{usd(relayFeeUsd(fees))}</dd>
 							<dt className="text-muted">Network fee</dt>
-							<dd className="text-right tabular-nums">{usd(fees?.gas?.amountUsd)}</dd>
+							<dd className="text-right tabular-nums">
+								{/* Relay leaves originGas out when the wallet pays no gas on the origin chain. */}
+								{quote.data?.originGas ? usd(quote.data.originGas.amountUsd) : "$0.00"}
+							</dd>
 							<dt className="text-muted">Time</dt>
 							<dd className="text-right tabular-nums">~{details.timeEstimate ?? "?"}s</dd>
 							<dt className="text-muted">Your balance</dt>

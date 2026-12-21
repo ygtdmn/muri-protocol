@@ -1,5 +1,5 @@
 import { createClient, getClient } from "@relayprotocol/relay-sdk";
-import type { Execute, RelayChain } from "@relayprotocol/relay-sdk";
+import type { Quote, RelayChain } from "@relayprotocol/relay-sdk";
 import { configureDynamicChains } from "@relayprotocol/relay-sdk/chain-utils";
 import { createPublicClient, erc20Abi, formatUnits, http, zeroAddress } from "viem";
 import type { Address } from "viem";
@@ -138,7 +138,7 @@ export async function scanHoldings(chains: RelayChain[], owner: Address): Promis
 }
 
 /** Quote exactly `usdcAmount` of USDC delivered to `user` on Base, paid with `token`. */
-export async function quoteUsdcOnBase(token: RelayToken, usdcAmount: bigint, user: Address): Promise<Execute> {
+export async function quoteUsdcOnBase(token: RelayToken, usdcAmount: bigint, user: Address): Promise<Quote> {
 	await loadRelayChains();
 	return getClient().actions.getQuote({
 		chainId: token.chainId,

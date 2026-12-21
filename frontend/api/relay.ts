@@ -9,8 +9,10 @@ const RELAY_API = "https://api.relay.link";
 const SITE_HOST = "muri.yigitduman.com";
 
 // Only what the SDK's swap-and-bridge flow calls, so the key can't be spent on anything else
-// (notably not /execute, Relay's sponsored gasless endpoint).
-const ALLOWED = /^\/(chains|currencies\/v2|quote\/v2|intents\/status(\/v[0-9]+)?|execute\/permits|transactions\/(index|single))$/;
+// (notably not /execute, Relay's sponsored gasless endpoint). Relay retires /quote/v2,
+// /execute/permits and the older /intents/status versions on February 23, 2027; SDK 9 uses the v3 set.
+// https://docs.relay.link/references/api/api_guides/migrating-to-quote-v3
+const ALLOWED = /^\/(chains|currencies\/v2|quote\/v3|intents\/status\/v3|execute\/permits\/v2|transactions\/(index|single))$/;
 
 // Quote fields that would spend the key's sponsorship or route fees elsewhere. Users pay their own way.
 const STRIPPED_QUOTE_FIELDS = [
@@ -18,6 +20,7 @@ const STRIPPED_QUOTE_FIELDS = [
 	"subsidizeFees",
 	"subsidizeRent",
 	"maxSubsidizationAmount",
+	"subsidizationBps",
 	"sponsoredFeeComponents",
 	"depositFeePayer",
 ];
