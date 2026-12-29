@@ -2,6 +2,8 @@
 # so a future install can't jump to an incompatible release. Mostly wallet SDKs (WalletConnect's
 # Reown stack, Base Account's Solana deps) and ESLint's tooling.
 overrides:
+  'es-toolkit@<1.53.1': '^1.53.1'
+  'minimatch@>=7.0.0 <11.0.8': '^11.0.8'
   'zod@<4.6.6': '^4.6.6'
   'follow-redirects@<1.16.2': '1.16.2'
   axios@<1.20.0: ^1.20.0
